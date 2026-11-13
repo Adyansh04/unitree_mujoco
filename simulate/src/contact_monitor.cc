@@ -70,6 +70,10 @@ struct Episode
     double wall_peak{ 0.0 };
     int    side{ -1 };
     Kind   other_kind{ Kind::kOther };
+    // Where the hardest push of the episode was, in the world frame, and on which geom of the
+    // other body: a table's top and its edge are one body.
+    double peak_pos[3]{ 0.0, 0.0, 0.0 };
+    int    peak_other_geom{ -1 };
 };
 
 struct Touch
@@ -232,13 +236,17 @@ void closeEpisode(const mjModel* m, State& s, const std::pair<int, int>& key, co
     }
     if (s.log != nullptr)
     {
+        const char* other_geom =
+            e.peak_other_geom >= 0 ? mj_id2name(m, mjOBJ_GEOM, e.peak_other_geom) : nullptr;
         std::fprintf(s.log,
                      "{\"event\":\"contact\",\"t0\":%.4f,\"t1\":%.4f,\"side\":\"%s\","
                      "\"link\":\"%s\",\"digit\":\"%s\",\"other\":\"%s\",\"other_kind\":\"%s\","
-                     "\"peak_n\":%.3f,\"wall0\":%.3f,\"wall_peak\":%.3f}\n",
+                     "\"other_geom\":\"%s\",\"peak_n\":%.3f,\"peak_pos\":[%.4f,%.4f,%.4f],"
+                     "\"wall0\":%.3f,\"wall_peak\":%.3f}\n",
                      e.t0, e.last, side, bodyName(m, key.first), digitOf(m, key.first).c_str(),
-                     bodyName(m, key.second), kindName(e.other_kind), e.peak_n, e.wall0,
-                     e.wall_peak);
+                     bodyName(m, key.second), kindName(e.other_kind),
+                     other_geom != nullptr ? other_geom : "", e.peak_n, e.peak_pos[0],
+                     e.peak_pos[1], e.peak_pos[2], e.wall0, e.wall_peak);
         std::fflush(s.log);
     }
 }
@@ -314,8 +322,13 @@ void MonitorContacts(const mjModel* model, const mjData* data)
             episode.last = now;
             if (normal_n > episode.peak_n)
             {
-                episode.peak_n    = normal_n;
-                episode.wall_peak = wallNow();
+                episode.peak_n          = normal_n;
+                episode.wall_peak       = wallNow();
+                episode.peak_other_geom = other;
+                for (int a = 0; a < 3; ++a)
+                {
+                    episode.peak_pos[a] = contact.pos[a];
+                }
             }
         }
     }
