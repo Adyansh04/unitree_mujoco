@@ -37,6 +37,7 @@
 #include "dex3_handler.h"
 #include "inspire_handler.h"
 #include "contact_monitor.h"
+#include "scripted_motion.h"
 #include "startup_pose.h"
 #include "grasp_weld.h"
 #include "param.h"
@@ -488,6 +489,7 @@ namespace
               sim.speed_changed = false;
 
               // run single step, let next iteration deal with timing
+              grove_g1::MoveScriptedBodies(m, d);
               mj_step(m, d);
               grove_g1::MonitorContacts(m, d);
               stepped = true;
@@ -530,6 +532,7 @@ namespace
                 }
 
                 // call mj_step
+                grove_g1::MoveScriptedBodies(m, d);
                 mj_step(m, d);
                 grove_g1::MonitorContacts(m, d);
                 stepped = true;

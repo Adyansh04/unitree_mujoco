@@ -26,6 +26,7 @@ one.
 | Answer the Inspire hands' RS485 lines | `inspire_handler.cc` serves each hand's serial line on a pseudo-terminal, in the hand's own frame and in Modbus RTU, and moves the fingers as the hand's firmware does. |
 | Count a capsule's end caps in its height | A standing capsule prop is reported at its full height, not its straight part's. |
 | Monitor what the hands touch | `contact_monitor.cc`, called after every physics step: each contact a hand makes outside itself, its peak force by what it met with wall-clock stamps, and how centred each grasp sits, to stderr above 5 N and to `GROVE_G1_CONTACT_LOG`. Changes nothing in the simulation. |
+| Walk a mocap body along the path its scene gives | `scripted_motion.cc`: a person or a cart that walks through a scene, for robots that follow or avoid one. See Scene hooks. |
 
 ## Rules
 
@@ -72,6 +73,10 @@ tuning to be pickable.
   `qpos` at load, becomes the motor's hold target, and the equality is released on its first
   tick. The manipulation scenes use these to spawn with the hands clear of the table; without them
   the right hand spawns inside a prop and throws it across the room.
+- `path_<body>`: a `<custom><numeric>` that walks the mocap body of that name: 1 to go round or 0 to
+  stay at the end, then x, y (m), a wait (s) and the speed from there (m/s) for each point. Contacts
+  see it as a fixed body that happens to be elsewhere each step, so it would knock a robot over: it
+  waits while one stands right ahead of it.
 - `grasp_*`: body welds, palm first, that `grasp_weld.cc` engages when the thumb and one other
   digit touch the object within `capture_radius_m` of the palm, and releases after
   `release_after_s` without that contact.
